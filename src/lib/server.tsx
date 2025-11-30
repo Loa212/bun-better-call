@@ -3,6 +3,7 @@ import { z } from "zod";
 import { renderToString } from "react-dom/server";
 import { TodoList } from "./TodoList";
 import { type Todo, todoDb } from "./database";
+import { auth } from "./auth";
 
 export const createTodo = createEndpoint(
 	"/todo",
@@ -15,8 +16,13 @@ export const createTodo = createEndpoint(
 		}),
 	},
 	async (ctx): Promise<Todo> => {
+		const session = await auth.api.getSession({ headers: ctx.request?.headers as any });
+		if (!session?.user) {
+			throw new Error("Unauthorized");
+		}
 		return await todoDb.createTodo(
 			ctx.body.title,
+			session.user.id,
 			ctx.body.description,
 			ctx.body.done,
 		);
@@ -30,7 +36,11 @@ export const getTodos = createEndpoint(
 		query: z.object({ filter: z.string().optional() }),
 	},
 	async (ctx): Promise<string> => {
-		const todos = await todoDb.getTodos(ctx.query.filter);
+		const session = await auth.api.getSession({ headers: ctx.request?.headers as any });
+		if (!session?.user) {
+			throw new Error("Unauthorized");
+		}
+		const todos = await todoDb.getTodos(session.user.id, ctx.query.filter);
 		const html = renderToString(<TodoList todos={todos} />);
 		return html;
 	},
@@ -45,8 +55,12 @@ export const getTodo = createEndpoint(
 		}),
 	},
 	async (ctx): Promise<Todo> => {
+		const session = await auth.api.getSession({ headers: ctx.request?.headers as any });
+		if (!session?.user) {
+			throw new Error("Unauthorized");
+		}
 		const todo = await todoDb.getTodoById(ctx.query.id);
-		if (!todo) {
+		if (!todo || todo.user_id !== session.user.id) {
 			throw new Error("Todo not found");
 		}
 		return todo;
@@ -62,6 +76,14 @@ export const deleteTodo = createEndpoint(
 		}),
 	},
 	async (ctx): Promise<{ success: boolean }> => {
+		const session = await auth.api.getSession({ headers: ctx.request?.headers as any });
+		if (!session?.user) {
+			throw new Error("Unauthorized");
+		}
+		const existingTodo = await todoDb.getTodoById(ctx.query.id);
+		if (!existingTodo || existingTodo.user_id !== session.user.id) {
+			throw new Error("Todo not found");
+		}
 		const deleted = await todoDb.deleteTodo(ctx.query.id);
 		if (!deleted) {
 			throw new Error("Todo not found");
@@ -82,6 +104,14 @@ export const updateTodo = createEndpoint(
 		}),
 	},
 	async (ctx): Promise<Todo> => {
+		const session = await auth.api.getSession({ headers: ctx.request?.headers as any });
+		if (!session?.user) {
+			throw new Error("Unauthorized");
+		}
+		const existingTodo = await todoDb.getTodoById(ctx.body.id);
+		if (!existingTodo || existingTodo.user_id !== session.user.id) {
+			throw new Error("Todo not found");
+		}
 		const updatedTodo = await todoDb.updateTodo(ctx.body.id, {
 			title: ctx.body.title,
 			description: ctx.body.description,

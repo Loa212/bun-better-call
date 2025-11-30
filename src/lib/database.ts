@@ -6,6 +6,7 @@ export type Todo = {
 	title: string;
 	description?: string;
 	done?: boolean;
+	user_id: string;
 };
 
 type TodoRow = {
@@ -13,6 +14,7 @@ type TodoRow = {
 	title: string;
 	description: string | null;
 	done: boolean;
+	user_id: string;
 };
 
 class TodoDatabase {
@@ -31,48 +33,11 @@ class TodoDatabase {
 				title TEXT NOT NULL,
 				description TEXT,
 				done BOOLEAN DEFAULT FALSE,
+				user_id TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
 				created_at TIMESTAMPTZ DEFAULT NOW(),
 				updated_at TIMESTAMPTZ DEFAULT NOW()
 			)
 		`;
-
-		await this.seedInitialData();
-	}
-
-	private async seedInitialData() {
-		const [{ count }] = await this.sql`
-			SELECT COUNT(*)::int AS count FROM todos
-		`;
-
-		if (Number(count) > 0) {
-			return;
-		}
-
-		const initialTodos = [
-			{
-				id: crypto.randomUUID(),
-				title: "Learn TypeScript",
-				description: "Understand the basics of TypeScript.",
-				done: false,
-			},
-			{
-				id: crypto.randomUUID(),
-				title: "Build a REST API",
-				description: "Create a simple REST API using Bun and Better Call.",
-				done: true,
-			},
-		];
-
-		await this.sql.begin(async (tx) => {
-			await tx`
-				INSERT INTO todos ${tx(
-					initialTodos.map((todo) => ({
-						...todo,
-						description: todo.description ?? null,
-					})),
-				)}
-			`;
-		});
 	}
 
 	private async ensureReady() {
@@ -85,11 +50,13 @@ class TodoDatabase {
 			title: row.title,
 			description: row.description ?? undefined,
 			done: row.done,
+			user_id: row.user_id,
 		};
 	}
 
 	async createTodo(
 		title: string,
+		user_id: string,
 		description?: string,
 		done: boolean = false,
 	): Promise<Todo> {
@@ -100,29 +67,31 @@ class TodoDatabase {
 			title,
 			description: description ?? null,
 			done,
+			user_id,
 		};
 
 		const [inserted] = await this.sql`
 			INSERT INTO todos ${this.sql(todo)}
-			RETURNING id, title, description, done
+			RETURNING id, title, description, done, user_id
 		`;
 
 		return this.mapRow(inserted as TodoRow);
 	}
 
-	async getTodos(filter?: string): Promise<Todo[]> {
+	async getTodos(user_id: string, filter?: string): Promise<Todo[]> {
 		await this.ensureReady();
 
 		const rows = (await (filter
 			? this.sql`
-					SELECT id, title, description, done
+					SELECT id, title, description, done, user_id
 					FROM todos
-					WHERE title ILIKE ${`%${filter}%`}
+					WHERE user_id = ${user_id} AND title ILIKE ${`%${filter}%`}
 					ORDER BY done ASC, created_at ASC
 			  `
 			: this.sql`
-					SELECT id, title, description, done
+					SELECT id, title, description, done, user_id
 					FROM todos
+					WHERE user_id = ${user_id}
 					ORDER BY done ASC, created_at ASC
 			  `)) as TodoRow[];
 
@@ -133,7 +102,7 @@ class TodoDatabase {
 		await this.ensureReady();
 
 		const rows = await this.sql`
-			SELECT id, title, description, done
+			SELECT id, title, description, done, user_id
 			FROM todos
 			WHERE id = ${id}
 			LIMIT 1
@@ -171,7 +140,7 @@ class TodoDatabase {
 				done = ${updatedTodo.done ?? false},
 				updated_at = NOW()
 			WHERE id = ${id}
-			RETURNING id, title, description, done
+			RETURNING id, title, description, done, user_id
 		`;
 
 		return row ? this.mapRow(row as TodoRow) : undefined;
