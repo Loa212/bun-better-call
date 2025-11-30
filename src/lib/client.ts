@@ -1,6 +1,5 @@
 import { createAuthClient } from "better-auth/client";
 import { createClient } from "better-call/client";
-import type { Todo } from "./database";
 import type { router } from "./server";
 
 const client = createClient<typeof router>({
@@ -14,93 +13,6 @@ const authClient = createAuthClient({
 const todosContainer = document.getElementById("todos");
 const form = document.getElementById("todo-form") as HTMLFormElement | null;
 const authButton = document.getElementById("auth-button") as HTMLButtonElement;
-
-const escapeHtml = (value: string) =>
-	value
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&#39;");
-
-function renderTodos(todos: Todo[]) {
-	if (!todosContainer) return;
-
-	if (!todos.length) {
-		todosContainer.innerHTML =
-			'<p class="text-center text-base-content/60">No todos yet. Add one above!</p>';
-		return;
-	}
-
-	const items = todos
-		.map((todo) => {
-			return `
-				<div class="card bg-base-100 border border-base-200 shadow-sm">
-					<div class="card-body gap-2 p-4">
-						<div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-							<h3 class="card-title text-lg ${
-								todo.done ? "line-through text-base-content/60" : ""
-							}">
-								${escapeHtml(todo.title)}
-							</h3>
-							<div class="flex items-center gap-4">
-								<span class="text-sm font-semibold ${
-									todo.done ? "text-success" : "text-error"
-								}">
-									${todo.done ? "Done" : "Pending"}
-								</span>
-								<div class="tooltip" data-tip="${todo.done ? "Mark as todo" : "Mark as done"}">
-									<label class="toggle text-base-content">
-										<input
-											type="checkbox"
-											class="todo-toggle-input"
-											data-todo-id="${todo.id}"
-											${todo.done ? "checked" : ""}
-											aria-label="Toggle todo status"
-										/>
-										<svg
-											aria-label="disabled"
-											xmlns="http://www.w3.org/2000/svg"
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="4"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-										>
-											<path d="M18 6 6 18" />
-											<path d="m6 6 12 12" />
-										</svg>
-										<svg aria-label="enabled" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-											<g
-												stroke-linejoin="round"
-												stroke-linecap="round"
-												stroke-width="4"
-												fill="none"
-												stroke="currentColor"
-											>
-												<path d="M20 6 9 17l-5-5"></path>
-											</g>
-										</svg>
-									</label>
-								</div>
-							</div>
-						</div>
-						${
-							todo.description
-								? `<p class="text-sm text-base-content/70 ${
-										todo.done ? "line-through" : ""
-									}">${escapeHtml(todo.description)}</p>`
-								: ""
-						}
-					</div>
-				</div>
-			`;
-		})
-		.join("");
-
-	todosContainer.innerHTML = `<div class="space-y-4">${items}</div>`;
-}
 
 todosContainer?.addEventListener("change", handleToggleChange);
 
@@ -128,13 +40,16 @@ async function handleToggleChange(event: Event) {
 
 async function loadTodos() {
 	try {
-		const response = await client("/todos");
+		const response = await fetch(`${window.location.origin}/api/todos`);
 
-		if (response.error) {
-			throw new Error(response.error.statusText || "Failed to load todos");
+		if (!response.ok) {
+			throw new Error(`Failed to load todos: ${response.statusText}`);
 		}
 
-		renderTodos(response.data);
+		const html = await response.text();
+		if (todosContainer) {
+			todosContainer.innerHTML = html;
+		}
 	} catch (error) {
 		console.error("Failed to load todos", error);
 		if (todosContainer) {

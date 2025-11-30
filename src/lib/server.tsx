@@ -1,5 +1,7 @@
 import { createEndpoint, createRouter } from "better-call";
 import { z } from "zod";
+import { renderToString } from "react-dom/server";
+import { TodoList } from "./TodoList";
 import { type Todo, todoDb } from "./database";
 
 export const createTodo = createEndpoint(
@@ -27,8 +29,10 @@ export const getTodos = createEndpoint(
 		method: "GET",
 		query: z.object({ filter: z.string().optional() }),
 	},
-	async (ctx): Promise<Todo[]> => {
-		return await todoDb.getTodos(ctx.query.filter);
+	async (ctx): Promise<string> => {
+		const todos = await todoDb.getTodos(ctx.query.filter);
+		const html = renderToString(<TodoList todos={todos} />);
+		return html;
 	},
 );
 
