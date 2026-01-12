@@ -37,3 +37,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 *.sqlite
 todos.sqlite-shm
 todos.sqlite-wal
+
+#ralph
+.ralph/
+specs/
