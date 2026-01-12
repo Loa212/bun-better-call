@@ -1,4 +1,4 @@
-1. Update `src/lib/database.ts` to add `deleteDoneTodos(): Promise<number>` that calls `ensureReady`, deletes rows where `done = true`, and returns the deleted row count.
-2. Update `src/lib/server.ts` to add a `DELETE /todos/done` endpoint with no body/query schema that calls `todoDb.deleteDoneTodos()` and returns `{ "deleted": number }`, and register the endpoint in the router under the existing `/api` base path.
-3. Add `test/delete-done.test.ts` using Bun’s test runner that seeds done/undone todos, calls `router.handler` with `DELETE /api/todos/done`, asserts status 200 and the `{ deleted: <done count> }` payload, and asserts only undone todos remain (with cleanup in the test).
+1. Update `src/lib/database.ts` to add `deleteDoneTodos(): Promise<number>` that calls `ensureReady`, deletes rows where `done = true`, and returns the number of rows deleted.
+2. Update `src/lib/server.ts` to add a `DELETE /todos/done` endpoint with no body/query schema that calls `todoDb.deleteDoneTodos()` and returns `{ "deleted": number }`, and register it in the router under the existing `/api` base path.
+3. Add `test/delete-done.test.ts` using Bun’s test runner that creates one done and one not-done todo, captures the total done count before deletion, calls `router.handler` with `DELETE /api/todos/done`, asserts status 200 and `{ deleted: <done count> }`, verifies the done todo is gone and the not-done todo remains, and cleans up the not-done todo.
 4. Add a `test` script in `package.json` that runs `bun test` so the automated build can execute the verification.
