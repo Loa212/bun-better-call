@@ -34,6 +34,7 @@ After applying the migrations, the authentication tables (`user`, `session`, `ac
 
 ```bash
 bun install
+make setup
 bun run dev
 ```
 
@@ -57,6 +58,8 @@ For quick database-only workflows (handy when running the Bun app locally), use 
 make db-up      # start postgres in the background
 make db-down    # stop postgres but keep the data volume
 make db-reset   # stop everything managed by docker-compose and delete volumes
+make setup      # start postgres and apply all migrations
+make migrate    # apply migrations to an already running postgres
 ```
 
-These commands wrap `docker compose` and assume Docker is installed. After `make db-up`, ensure your `.env` still points at `postgres://postgres:postgres@localhost:5432/todos`. `make db-reset` will also stop the Bun app if it was running via Compose.
+These commands wrap `docker compose` and assume Docker is installed. After `make setup`, ensure your `.env` still points at `postgres://postgres:postgres@localhost:5432/todos`. `make db-reset` will also stop the Bun app if it was running via Compose.

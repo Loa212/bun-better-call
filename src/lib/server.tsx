@@ -4,6 +4,8 @@ import { renderToString } from "react-dom/server";
 import { TodoList } from "./TodoList";
 import { type Todo, todoDb } from "./database";
 import { auth } from "./auth";
+import type { User } from "better-auth";
+import { authClient } from "./auth-client";
 
 export const createTodo = createEndpoint(
 	"/todo",
@@ -41,7 +43,20 @@ export const getTodos = createEndpoint(
 			throw new Error("Unauthorized");
 		}
 		const todos = await todoDb.getTodos(session.user.id, ctx.query.filter);
-		const html = renderToString(<TodoList todos={todos} />);
+		const {data, error} = await authClient.getSession()
+
+
+		console.log("USER DATA IN GETTODOS ENDPOINT:", data);
+
+		if (error) {
+			throw new Error("Error loading user session.");
+		}
+
+		if (!data?.user) {
+			throw new Error("Unauthorized");
+		}
+
+		const html = renderToString(<TodoList todos={todos} user={data.user} />);
 		return html;
 	},
 );

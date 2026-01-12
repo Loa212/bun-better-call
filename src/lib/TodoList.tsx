@@ -1,6 +1,7 @@
+import type { User } from "better-auth";
 import type { Todo } from "./database";
 
-export function TodoList({ todos }: { todos: Todo[] }) {
+export async function TodoList({ todos, user }: { todos: Todo[], user: User }) {
 	if (!todos.length) {
 		return (
 			<p className="text-center text-base-content/60">
@@ -18,6 +19,9 @@ export function TodoList({ todos }: { todos: Todo[] }) {
 							<h3 className={`card-title text-lg ${todo.done ? "line-through text-base-content/60" : ""}`}>
 								{escapeHtml(todo.title)}
 							</h3>
+							<div>
+
+							
 							<div className="flex items-center gap-4">
 								<span className={`text-sm font-semibold ${todo.done ? "text-success" : "text-error"}`}>
 									{todo.done ? "Done" : "Pending"}
@@ -57,6 +61,10 @@ export function TodoList({ todos }: { todos: Todo[] }) {
 										</svg>
 									</label>
 								</div>
+							</div>
+							<span className="badge badge-primary">
+								{user.name || user.email || user.id}
+							</span>
 							</div>
 						</div>
 						{todo.description && (

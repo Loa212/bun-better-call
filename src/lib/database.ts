@@ -38,6 +38,23 @@ class TodoDatabase {
 				updated_at TIMESTAMPTZ DEFAULT NOW()
 			)
 		`;
+
+		// Ensure user_id column exists (for backward compatibility)
+		await this.sql`
+			DO $$ BEGIN
+				IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'todos' AND column_name = 'user_id') THEN
+					ALTER TABLE todos ADD COLUMN user_id TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE;
+					CREATE INDEX todos_user_id_idx ON todos (user_id);
+				END IF;
+			END $$;
+		`;
+
+		await this.seedInitialData();
+	}
+
+	private async seedInitialData() {
+		// Skip seeding for now since user_id is required
+		return;
 	}
 
 	private async ensureReady() {
