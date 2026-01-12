@@ -189,6 +189,18 @@ class TodoDatabase {
 		return rows.length > 0;
 	}
 
+	async deleteDoneTodos(): Promise<number> {
+		await this.ensureReady();
+
+		const rows = await this.sql`
+			DELETE FROM todos
+			WHERE done = true
+			RETURNING id
+		`;
+
+		return rows.length;
+	}
+
 	async close() {
 		await this.ensureReady();
 		await this.sql.close();

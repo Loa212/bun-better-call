@@ -11,7 +11,8 @@
     "lint": "biome lint --fix",
     "format:check": "biome format --check",
     "format": "biome format --write",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.2.7",

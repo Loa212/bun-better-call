@@ -66,6 +66,17 @@ export const deleteTodo = createEndpoint(
 	},
 );
 
+export const deleteDoneTodos = createEndpoint(
+	"/todos/done",
+	{
+		method: "DELETE",
+	},
+	async (): Promise<{ deleted: number }> => {
+		const deleted = await todoDb.deleteDoneTodos();
+		return { deleted };
+	},
+);
+
 export const updateTodo = createEndpoint(
 	"/todo",
 	{
@@ -99,6 +110,7 @@ export const router = createRouter(
 		getTodo,
 		updateTodo,
 		deleteTodo,
+		deleteDoneTodos,
 	},
 	{ basePath: "/api" },
 );
